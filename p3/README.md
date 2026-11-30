@@ -22,6 +22,8 @@ kubectl -n dev rollout status deployment/playground
 
 The current context should be `k3d-iot-p3`. K3d uses Docker containers to run the K3s Kubernetes node and its API proxy. Argo CD runs in `argocd` and reconciles the Deployment and Service in `dev` from the public repository's `main` branch under `p3/confs/workload`. The Deployment controls the image and rollout. The Service selects the ready Pods on port 8888. `Synced` means the tracked resources match Git. `Healthy` means they pass Argo CD's health checks.
 
+Initial image downloads can take several minutes, especially on an emulated VM. If setup times out, inspect `kubectl -n argocd get pods` and `kubectl -n argocd describe pod <pod-name>`, then rerun `./p3/scripts/setup.sh` to continue with the existing cluster.
+
 ## Rehearse the deployment
 
 In a VM terminal, keep the Service port-forward running:

@@ -26,7 +26,7 @@ if [[ $(kubectl config current-context) != "$context" ]]; then
     exit 1
 fi
 
-kube=(kubectl --context "$context")
+kube=(kubectl --context "$context" --request-timeout=90s)
 "${kube[@]}" wait --for=condition=Ready "node/$context-server-0" --timeout=10m
 "${kube[@]}" get nodes
 for namespace in argocd dev; do
@@ -35,8 +35,8 @@ done
 
 "${kube[@]}" -n argocd apply --server-side --force-conflicts -f "$argocd_manifest"
 "${kube[@]}" wait --for=condition=Established crd/applications.argoproj.io --timeout=2m
-"${kube[@]}" -n argocd wait --for=condition=Available deployment --all --timeout=10m
-"${kube[@]}" -n argocd rollout status statefulset/argocd-application-controller --timeout=10m
+"${kube[@]}" -n argocd wait --for=condition=Available deployment --all --timeout=20m
+"${kube[@]}" -n argocd rollout status statefulset/argocd-application-controller --timeout=20m
 
 "${kube[@]}" apply -f "$p3_dir/confs/application.yaml"
 "${kube[@]}" -n argocd wait --for=jsonpath='{.status.sync.status}'=Synced application/playground --timeout=10m

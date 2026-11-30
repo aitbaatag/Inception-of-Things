@@ -13,7 +13,8 @@ if ! docker info >/dev/null; then
     exit 1
 fi
 
-if k3d cluster list "$cluster" --no-headers | awk -v name="$cluster" '$1 == name { found=1 } END { exit !found }'; then
+clusters=$(k3d cluster list --no-headers)
+if awk -v name="$cluster" '$1 == name { found=1 } END { exit !found }' <<<"$clusters"; then
     k3d cluster start "$cluster" --wait --timeout 10m
     k3d kubeconfig merge "$cluster" --kubeconfig-merge-default --kubeconfig-switch-context >/dev/null
 else

@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-docker_version='5:29.9.3-1~ubuntu.24.04~noble'
-containerd_version='2.4.2-4~ubuntu.24.04~noble'
-k3d_version='v5.9.0'
-kubectl_version='v1.35.11'
-
 if [[ $(uname -s) != Linux || $(uname -m) != x86_64 ]]; then
     echo 'Run this script in a 64-bit x86 Ubuntu 24.04 VM. Both playground tags require AMD64.' >&2
     exit 1
@@ -42,11 +37,12 @@ Signed-By: /etc/apt/keyrings/docker.asc
 SOURCES
 
 sudo apt-get update
-sudo apt-get install -y --no-install-recommends     "docker-ce=$docker_version" "docker-ce-cli=$docker_version" "containerd.io=$containerd_version"
+sudo apt-get install -y --no-install-recommends docker-ce docker-ce-cli containerd.io
 sudo systemctl enable --now docker
 sudo usermod -aG docker "$vm_user"
 
-k3d_url="https://github.com/k3d-io/k3d/releases/download/$k3d_version"
+k3d_url='https://github.com/k3d-io/k3d/releases/latest/download'
+kubectl_version=$(curl -fsSL --retry 3 --retry-all-errors https://dl.k8s.io/release/stable.txt)
 kubectl_url="https://dl.k8s.io/release/$kubectl_version/bin/linux/amd64"
 (
     cd "$downloads"

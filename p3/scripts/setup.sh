@@ -3,9 +3,7 @@ set -euo pipefail
 
 cluster='iot-p3'
 context="k3d-$cluster"
-k3s_image='rancher/k3s:v1.35.10-k3s1'
-argocd_version='v3.6.3'
-argocd_manifest="https://raw.githubusercontent.com/argoproj/argo-cd/$argocd_version/manifests/install.yaml"
+argocd_manifest='https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml'
 p3_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 
 if ! docker info >/dev/null; then
@@ -18,7 +16,7 @@ if awk -v name="$cluster" '$1 == name { found=1 } END { exit !found }' <<<"$clus
     k3d cluster start "$cluster" --wait --timeout 10m
     k3d kubeconfig merge "$cluster" --kubeconfig-merge-default --kubeconfig-switch-context >/dev/null
 else
-    k3d cluster create "$cluster" --servers 1 --agents 0 --image "$k3s_image" --wait --timeout 10m
+    k3d cluster create "$cluster" --servers 1 --agents 0 --wait --timeout 10m
 fi
 
 if [[ $(kubectl config current-context) != "$context" ]]; then

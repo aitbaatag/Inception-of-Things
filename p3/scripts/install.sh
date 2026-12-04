@@ -2,19 +2,19 @@
 set -euo pipefail
 
 if [[ $(uname -s) != Linux || $(uname -m) != x86_64 ]]; then
-    echo 'Run this script in a 64-bit x86 Ubuntu 24.04 VM. Both playground tags require AMD64.' >&2
-    exit 1
+  echo 'Run this script in a 64-bit x86 Ubuntu 26.04 VM. Both playground tags require AMD64.' >&2
+  exit 1
 fi
 
 . /etc/os-release
-if [[ $ID != ubuntu || $VERSION_ID != 24.04 ]]; then
-    echo 'This installer targets Ubuntu 24.04.' >&2
-    exit 1
+if [[ $ID != ubuntu || $VERSION_ID != 26.04 ]]; then
+  echo 'This installer targets Ubuntu 26.04.' >&2
+  exit 1
 fi
 
-if (( EUID == 0 )); then
-    echo 'Run this script as the VM user who will give the defense, with sudo access.' >&2
-    exit 1
+if ((EUID == 0)); then
+  echo 'Run this script as the VM user who will give the defense, with sudo access.' >&2
+  exit 1
 fi
 vm_user=$(id -un)
 
@@ -45,21 +45,21 @@ k3d_url='https://github.com/k3d-io/k3d/releases/latest/download'
 kubectl_version=$(curl -fsSL --retry 3 --retry-all-errors https://dl.k8s.io/release/stable.txt)
 kubectl_url="https://dl.k8s.io/release/$kubectl_version/bin/linux/amd64"
 (
-    cd "$downloads"
-    curl -fsSL --retry 3 --retry-all-errors "$k3d_url/k3d-linux-amd64" -o k3d-linux-amd64
-    curl -fsSL --retry 3 --retry-all-errors "$k3d_url/checksums.txt" -o k3d-checksums.txt
-    awk '$2 == "_dist/k3d-linux-amd64" { print $1 "  k3d-linux-amd64" }' k3d-checksums.txt |
-        sha256sum --check
-    curl -fsSL --retry 3 --retry-all-errors "$kubectl_url/kubectl" -o kubectl
-    curl -fsSL --retry 3 --retry-all-errors "$kubectl_url/kubectl.sha256" -o kubectl.sha256
-    printf '%s  kubectl\n' "$(cat kubectl.sha256)" | sha256sum --check
-    sudo install -m 0755 k3d-linux-amd64 /usr/local/bin/k3d
-    sudo install -m 0755 kubectl /usr/local/bin/kubectl
+  cd "$downloads"
+  curl -fsSL --retry 3 --retry-all-errors "$k3d_url/k3d-linux-amd64" -o k3d-linux-amd64
+  curl -fsSL --retry 3 --retry-all-errors "$k3d_url/checksums.txt" -o k3d-checksums.txt
+  awk '$2 == "_dist/k3d-linux-amd64" { print $1 "  k3d-linux-amd64" }' k3d-checksums.txt |
+    sha256sum --check
+  curl -fsSL --retry 3 --retry-all-errors "$kubectl_url/kubectl" -o kubectl
+  curl -fsSL --retry 3 --retry-all-errors "$kubectl_url/kubectl.sha256" -o kubectl.sha256
+  printf '%s  kubectl\n' "$(cat kubectl.sha256)" | sha256sum --check
+  sudo install -m 0755 k3d-linux-amd64 /usr/local/bin/k3d
+  sudo install -m 0755 kubectl /usr/local/bin/kubectl
 )
 
 sudo -H -u "$vm_user" docker info --format 'Docker server {{.ServerVersion}} on {{.OSType}}/{{.Architecture}}'
 k3d version
 kubectl version --client
 if ! docker info >/dev/null 2>&1; then
-    echo 'Log out and back in so your shell picks up the Docker group, then run setup.sh.'
+  echo 'Log out and back in so your shell picks up the Docker group, then run setup.sh.'
 fi

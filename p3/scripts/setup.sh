@@ -16,7 +16,7 @@ if awk -v name="$cluster" '$1 == name { found=1 } END { exit !found }' <<<"$clus
     k3d cluster start "$cluster" --wait --timeout 10m
     k3d kubeconfig merge "$cluster" --kubeconfig-merge-default --kubeconfig-switch-context >/dev/null
 else
-    k3d cluster create "$cluster" --servers 1 --agents 0 --wait --timeout 10m
+    k3d cluster create "$cluster" --servers 1 --agents 0 -p "8888:80@loadbalancer" --wait --timeout 10m
 fi
 
 if [[ $(kubectl config current-context) != "$context" ]]; then

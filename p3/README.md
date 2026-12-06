@@ -26,13 +26,13 @@ Initial image downloads can take several minutes, especially on an emulated VM. 
 
 ## Rehearse the deployment
 
-In a VM terminal, keep the Service port-forward running:
+The cluster maps host port 8888 to the K3d load balancer's port 80. Traefik then routes requests through the `playground` Ingress to the Service on port 8888, so no port-forward is needed:
 
 ```bash
-kubectl -n dev port-forward svc/playground 8888:8888
+kubectl -n dev get ingress playground
 ```
 
-In another VM terminal, run `curl -fsS http://localhost:8888/` and show `{"status":"ok","message":"v1"}`. Keep `kubectl -n argocd get application playground -w` visible during the push.
+In a VM terminal, run `curl -fsS http://localhost:8888/` and show `{"status":"ok","message":"v1"}`. Keep `kubectl -n argocd get application playground -w` visible during the push.
 
 In an authenticated checkout of the [public GitOps repository](https://github.com/Madmohammed22/kait-baa-iot-gitops) on `main`, change the image in `p3/confs/workload/deployment.yaml` from `wil42/playground:v1` to `wil42/playground:v2`. Commit and push:
 
@@ -54,6 +54,6 @@ kubectl -n dev get deployment playground \
 curl -fsS http://localhost:8888/
 ```
 
-Restart the port-forward if it exits when Kubernetes replaces the Pod. The response should now be `{"status":"ok","message":"v2"}`. If the rollout stalls, inspect `kubectl -n argocd describe application playground`, `kubectl -n dev describe pods -l app=playground`, and `kubectl -n dev logs deployment/playground`.
+The response should now be `{"status":"ok","message":"v2"}`. If the rollout stalls, inspect `kubectl -n argocd describe application playground`, `kubectl -n dev describe pods -l app=playground`, and `kubectl -n dev logs deployment/playground`.
 
 After the rehearsal, run `git revert HEAD` in the public checkout with the demo commit at `HEAD`, then `git push origin main`. Wait for the revert commit to be `Synced` and `Healthy`, and run the rollout, image, and curl checks again to confirm `v1` is live.

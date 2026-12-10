@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $(uname -s) != Linux || $(uname -m) != x86_64 ]]; then
+  echo 'Run this script in a 64-bit x86 Linux VM.' >&2
+  exit 1
+fi
+
+. /etc/os-release
+if [[ $ID != ubuntu && $ID != debian ]]; then
+  echo 'This installer targets Debian or Ubuntu.' >&2
+  exit 1
+fi
+
+if ((EUID == 0)); then
+  echo 'Run this script as a regular user with sudo access.' >&2
+  exit 1
+fi
+vm_user=$(id -un)
+
+sudo -v
+sudo apt-get update
+sudo apt-get install -y --no-install-recommends ca-certificates curl git
+
+downloads=$(mktemp -d)
+trap 'rm -rf "$downloads"' EXIT
+curl -fsSL --retry 3 --retry-all-errors "https://download.docker.com/linux/$ID/gpg" -o "$downloads/docker.asc"
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo install -m 0644 "$downloads/docker.asc" /etc/apt/keyrings/docker.asc
+sudo rm -f /etc/apt/sources.list.d/docker.list
+sudo tee /etc/apt/sources.list.d/docker.sources >/dev/null <<SOURCES
+Types: deb
+URIs: https://download.docker.com/linux/$ID
+Suites: $VERSION_CODENAME
+Components: stable
+Architectures: amd64
+Signed-By: /etc/apt/keyrings/docker.asc
+SOURCES
+
+sudo apt-get update
+sudo apt-get install -y --no-install-recommends docker-ce docker-ce-cli containerd.io
+sudo systemctl enable --now docker
+sudo usermod -aG docker "$vm_user"
+
+k3d_url='https://github.com/k3d-io/k3d/releases/latest/download'
+kubectl_version=$(curl -fsSL --retry 3 --retry-all-errors https://dl.k8s.io/release/stable.txt)
+kubectl_url="https://dl.k8s.io/release/$kubectl_version/bin/linux/amd64"
+(
+  cd "$downloads"
+  curl -fsSL --retry 3 --retry-all-errors "$k3d_url/k3d-linux-amd64" -o k3d-linux-amd64
+  curl -fsSL --retry 3 --retry-all-errors "$k3d_url/checksums.txt" -o k3d-checksums.txt
+  awk '$2 == "_dist/k3d-linux-amd64" { print $1 "  k3d-linux-amd64" }' k3d-checksums.txt | sha256sum --check
+  curl -fsSL --retry 3 --retry-all-errors "$kubectl_url/kubectl" -o kubectl
+  curl -fsSL --retry 3 --retry-all-errors "$kubectl_url/kubectl.sha256" -o kubectl.sha256
+  printf '%s  kubectl\n' "$(cat kubectl.sha256)" | sha256sum --check
+  sudo install -m 0755 k3d-linux-amd64 /usr/local/bin/k3d
+  sudo install -m 0755 kubectl /usr/local/bin/kubectl
+)
+
+docker --version && k3d version && kubectl version --client

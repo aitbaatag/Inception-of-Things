@@ -1,30 +1,35 @@
 LOGIN     = "kait-baa"
-TOKEN     = "change-me-shared-secret"
+TOKEN     = "kait-baajj-shared-secret"
 SERVER_IP = "192.168.56.110"
 WORKER_IP = "192.168.56.111"
 
-NODES = {
-  "#{LOGIN}S"  => { ip: SERVER_IP, cpus: 2, memory: 2048, script: "scripts/server.sh" },
-  "#{LOGIN}SW" => { ip: WORKER_IP, cpus: 1, memory: 1024, script: "scripts/worker.sh" },
-}
-
-Vagrant.configure("2") do |config|
+Vagrant.configure(2) do |config|
   config.vm.box = "almalinux/9"
-  config.vm.box_server_url = "https://vagrant.almalinux.org"
-  # config.vm.boot_timeout = 600
+  config.vm.box_url = "https://almalinux.org"
   config.vm.box_check_update = false
+  # config.vm.boot_timeout = 600
 
-  NODES.each do |name, n|
-    config.vm.define name do |node|
-      node.vm.hostname = name
-      node.vm.network "private_network", ip: n[:ip]
-      node.vm.provider "virtualbox" do |vb|
-        vb.name   = name
-        vb.cpus   = n[:cpus]
-        vb.memory = n[:memory]
-      end
-      node.vm.provision "shell", path: n[:script],
-        env: { "NODE_IP" => n[:ip], "SERVER_IP" => SERVER_IP, "K3S_TOKEN" => TOKEN }
+  config.vm.define "#{LOGIN}S" do |control|
+    control.vm.hostname = "#{LOGIN}S"
+    control.vm.network "private_network", ip: SERVER_IP
+    control.vm.provider "virtualbox" do |v|
+      v.customize ["modifyvm", :id, "--name", "#{LOGIN}S"]
+      v.cpus   = 1
+      v.memory = 1024
     end
+    control.vm.provision "shell", path: "scripts/server.sh",
+      env: { "NODE_IP" => SERVER_IP, "K3S_TOKEN" => TOKEN }
+  end
+
+  config.vm.define "#{LOGIN}SW" do |control|
+    control.vm.hostname = "#{LOGIN}SW"
+    control.vm.network "private_network", ip: WORKER_IP
+    control.vm.provider "virtualbox" do |v|
+      v.customize ["modifyvm", :id, "--name", "#{LOGIN}SW"]
+      v.cpus   = 1
+      v.memory = 1024
+    end
+    control.vm.provision "shell", path: "scripts/worker.sh",
+      env: { "NODE_IP" => WORKER_IP, "SERVER_IP" => SERVER_IP, "K3S_TOKEN" => TOKEN }
   end
 end

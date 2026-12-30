@@ -3,11 +3,26 @@ TOKEN     = "kait-baajj-shared-secret"
 SERVER_IP = "192.168.56.110"
 WORKER_IP = "192.168.56.111"
 
+
+PUBKEY_PATH = File.expand_path("~/.ssh/id_ed25519.pub")
+
 Vagrant.configure(2) do |config|
-  config.vm.box = "almalinux/9"
-  config.vm.box_url = "https://almalinux.org"
-  config.vm.box_check_update = false
+  config.vm.box = "almalinux/10"
+  config.vm.box_url     = "https://vagrant.almalinux.org/almalinux/10"
+  config.vm.box_version = "10.3.20261207"
   # config.vm.boot_timeout = 600
+
+
+  config.vm.provision "shell", run: "always",
+    inline: "ip route del default via 192.168.56.1 2>/dev/null || true" 
+
+
+  # authorize the local public key, if there is one
+  if File.exist?(PUBKEY_PATH)
+    config.vm.provision "shell", args: [File.read(PUBKEY_PATH).strip], inline: <<-SHELL
+      grep -qxF "$1" /home/vagrant/.ssh/authorized_keys || echo "$1" >> /home/vagrant/.ssh/authorized_keys
+    SHELL
+  end
 
   config.vm.define "#{LOGIN}S" do |control|
     control.vm.hostname = "#{LOGIN}S"

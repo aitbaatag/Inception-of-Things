@@ -1,43 +1,67 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cluster='iot-p3'
-context="k3d-$cluster"
-argocd_manifest='https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml'
-p3_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+CLUSTER=iot-p3
+ARGOCD_URL=https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+P3_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 
-if ! docker info >/dev/null; then
-    echo 'Run install.sh and start a fresh login session with access to Docker.' >&2
-    exit 1
-fi
+k() { kubectl --context "k3d-$CLUSTER" "$@"; }
+step() { echo; echo "==> $1"; }
 
-clusters=$(k3d cluster list --no-headers)
-if awk -v name="$cluster" '$1 == name { found=1 } END { exit !found }' <<<"$clusters"; then
-    k3d cluster start "$cluster" --wait --timeout 10m
-    k3d kubeconfig merge "$cluster" --kubeconfig-merge-default --kubeconfig-switch-context >/dev/null
+docker info >/dev/null || { echo 'No Docker access. Run install.sh, then log in again.' >&2; exit 1; }
+
+step "Cluster"
+if k3d cluster list "$CLUSTER" >/dev/null 2>&1; then
+    k3d cluster start "$CLUSTER" --wait
 else
-    k3d cluster create "$cluster" --servers 1 --agents 0 -p "8888:80@loadbalancer" --wait --timeout 10m
+    k3d cluster create "$CLUSTER" -p "8888:80@loadbalancer" --wait
 fi
+k3d kubeconfig merge "$CLUSTER" --kubeconfig-merge-default --kubeconfig-switch-context >/dev/null
+k wait --for=condition=Ready node --all --timeout=5m
 
-if [[ $(kubectl config current-context) != "$context" ]]; then
-    echo "Expected current kubeconfig context $context." >&2
-    exit 1
-fi
-
-kube=(kubectl --context "$context" --request-timeout=90s)
-"${kube[@]}" wait --for=condition=Ready "node/$context-server-0" --timeout=10m
-"${kube[@]}" get nodes
-for namespace in argocd dev; do
-    "${kube[@]}" create namespace "$namespace" --dry-run=client -o yaml | "${kube[@]}" apply -f -
+step "Namespaces"
+for ns in argocd dev; do
+    k create namespace "$ns" --dry-run=client -o yaml | k apply -f -
 done
 
-"${kube[@]}" -n argocd apply --server-side --force-conflicts -f "$argocd_manifest"
-"${kube[@]}" wait --for=condition=Established crd/applications.argoproj.io --timeout=2m
-"${kube[@]}" -n argocd wait --for=condition=Available deployment --all --timeout=20m
-"${kube[@]}" -n argocd rollout status statefulset/argocd-application-controller --timeout=20m
+step "Argo CD"
+k -n argocd apply --server-side --force-conflicts -f "$ARGOCD_URL"
+k -n argocd patch configmap argocd-cmd-params-cm --type merge \
+    -p '{"data":{"server.insecure":"true"}}'
+k -n argocd rollout restart deployment/argocd-server
+k -n argocd rollout status deployment/argocd-server --timeout=20m
+k -n argocd wait --for=condition=Available deployment --all --timeout=20m
+k -n argocd rollout status statefulset/argocd-application-controller --timeout=20m
 
-"${kube[@]}" apply -f "$p3_dir/confs/application.yaml"
-"${kube[@]}" -n argocd wait --for=jsonpath='{.status.sync.status}'=Synced application/playground --timeout=10m
-"${kube[@]}" -n argocd wait --for=jsonpath='{.status.health.status}'=Healthy application/playground --timeout=10m
-"${kube[@]}" -n dev rollout status deployment/playground --timeout=10m
-"${kube[@]}" -n argocd get application playground
+step "Argo CD Ingress"
+k apply -f - <<'YAML'
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: argocd
+  namespace: argocd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: argocd.localhost
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: argocd-server
+                port:
+                  number: 80
+YAML
+
+step "Application"
+k apply -f "$P3_DIR/confs/application.yaml"
+k -n argocd wait --for=jsonpath='{.status.sync.status}'=Synced application/playground --timeout=10m
+k -n argocd wait --for=jsonpath='{.status.health.status}'=Healthy application/playground --timeout=10m
+
+step "Done"
+echo "App:      http://localhost:8888"
+echo "Argo CD:  http://argocd.localhost:8888"
+echo "User:     admin"
+echo "Password: $(k -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d)"

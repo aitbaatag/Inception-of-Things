@@ -6,7 +6,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/Madmohammed22/kait-baa-iot-gitops.git
+    repoURL: https://github.com/aitbaatag/kait-baa-iot-gitops.git
     targetRevision: main
     path: p3/confs/workload
   destination:

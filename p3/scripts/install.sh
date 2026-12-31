@@ -6,11 +6,7 @@ if [[ $(uname -s) != Linux || $(uname -m) != x86_64 ]]; then
   exit 1
 fi
 
-. /etc/os-release
-if [[ $ID != ubuntu || $VERSION_ID != 26.04 ]]; then
-  echo 'This installer targets Ubuntu 26.04.' >&2
-  exit 1
-fi
+
 
 if ((EUID == 0)); then
   echo 'Run this script as the VM user who will give the defense, with sudo access.' >&2

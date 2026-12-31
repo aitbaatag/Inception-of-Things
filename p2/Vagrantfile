@@ -2,8 +2,8 @@ LOGIN     = "kait-baa"
 SERVER_IP = "192.168.56.110"
 
 Vagrant.configure("2") do |config|
-  config.vm.box     = "fedora44"
-  config.vm.box_url = "https://dl.fedoraproject.org/pub/fedora/linux/releases/44/Cloud/x86_64/images/Fedora-Cloud-Base-Vagrant-libvirt-44-1.7.x86_64.vagrant.libvirt.box"
+  config.vm.box     = "fedora45"
+  config.vm.box_url = "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/x86_64/images/Fedora-Cloud-Base-Vagrant-libvirt-45-1.7.x86_64.vagrant.libvirt.box"
 
 
   config.vm.provision "shell", run: "always",

@@ -7,11 +7,8 @@ WORKER_IP = "192.168.56.111"
 PUBKEY_PATH = File.expand_path("~/.ssh/id_ed25519.pub")
 
 Vagrant.configure(2) do |config|
-  config.vm.box = "almalinux/10"
-  config.vm.box_url     = "https://vagrant.almalinux.org/almalinux/10"
-  config.vm.box_version = "10.3.20261207"
-  # config.vm.boot_timeout = 600
-
+  config.vm.box     = "fedora44"
+  config.vm.box_url = "https://dl.fedoraproject.org/pub/fedora/linux/releases/44/Cloud/x86_64/images/Fedora-Cloud-Base-Vagrant-libvirt-44-1.7.x86_64.vagrant.libvirt.box"
 
   config.vm.provision "shell", run: "always",
     inline: "ip route del default via 192.168.56.1 2>/dev/null || true" 
@@ -27,10 +24,9 @@ Vagrant.configure(2) do |config|
   config.vm.define "#{LOGIN}S" do |control|
     control.vm.hostname = "#{LOGIN}S"
     control.vm.network "private_network", ip: SERVER_IP
-    control.vm.provider "virtualbox" do |v|
-      v.customize ["modifyvm", :id, "--name", "#{LOGIN}S"]
-      v.cpus   = 1
-      v.memory = 1024
+    control.vm.provider "libvirt" do |lv|
+      lv.cpus   = 2
+      lv.memory = 2048
     end
     control.vm.provision "shell", path: "scripts/server.sh",
       env: { "NODE_IP" => SERVER_IP, "K3S_TOKEN" => TOKEN }
@@ -39,10 +35,9 @@ Vagrant.configure(2) do |config|
   config.vm.define "#{LOGIN}SW" do |control|
     control.vm.hostname = "#{LOGIN}SW"
     control.vm.network "private_network", ip: WORKER_IP
-    control.vm.provider "virtualbox" do |v|
-      v.customize ["modifyvm", :id, "--name", "#{LOGIN}SW"]
-      v.cpus   = 1
-      v.memory = 1024
+    control.vm.provider "libvirt" do |lv|
+      lv.cpus   = 1
+      lv.memory = 1024
     end
     control.vm.provision "shell", path: "scripts/worker.sh",
       env: { "NODE_IP" => WORKER_IP, "SERVER_IP" => SERVER_IP, "K3S_TOKEN" => TOKEN }

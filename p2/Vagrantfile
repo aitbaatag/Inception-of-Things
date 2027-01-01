@@ -1,13 +1,20 @@
 LOGIN     = "kait-baa"
 SERVER_IP = "192.168.56.110"
 
+
+PUBKEY_PATH = File.expand_path("~/.ssh/id_ed25519.pub")
+
 Vagrant.configure("2") do |config|
   config.vm.box     = "fedora45"
-  config.vm.box_url = "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/x86_64/images/Fedora-Cloud-Base-Vagrant-libvirt-45-1.7.x86_64.vagrant.libvirt.box"
+  config.vm.box_url = "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/x86_64/images/Fedora-Cloud-Base-Vagrant-libvirt-45-1.4.x86_64.vagrant.libvirt.box"
 
 
-  config.vm.provision "shell", run: "always",
-    inline: "ip route del default via 192.168.56.1 2>/dev/null || true"
+   # authorize the local public key, if there is one
+  if File.exist?(PUBKEY_PATH)
+    config.vm.provision "shell", args: [File.read(PUBKEY_PATH).strip], inline: <<-SHELL
+      grep -qxF "$1" /home/vagrant/.ssh/authorized_keys || echo "$1" >> /home/vagrant/.ssh/authorized_keys
+    SHELL
+  end
 
 
   config.vm.define "#{LOGIN}S" do |control| 

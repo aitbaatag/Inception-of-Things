@@ -61,7 +61,7 @@ k -n argocd wait --for=jsonpath='{.status.sync.status}'=Synced application/playg
 k -n argocd wait --for=jsonpath='{.status.health.status}'=Healthy application/playground --timeout=10m
 
 step "Done"
-echo "App:      http://localhost:8888"
+echo "App:      http://app.localhost:8888"
 echo "Argo CD:  http://argocd.localhost:8888"
 echo "User:     admin"
 echo "Password: $(k -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d)"

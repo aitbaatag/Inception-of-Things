@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $(uname -s) != Linux || $(uname -m) != x86_64 ]]; then
-  echo 'Run this script in a 64-bit x86 Ubuntu 26.04 VM. Both playground tags require AMD64.' >&2
-  exit 1
-fi
-
 
 
 if ((EUID == 0)); then

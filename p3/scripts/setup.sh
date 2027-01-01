@@ -34,26 +34,7 @@ k -n argocd wait --for=condition=Available deployment --all --timeout=20m
 k -n argocd rollout status statefulset/argocd-application-controller --timeout=20m
 
 step "Argo CD Ingress"
-k apply -f - <<'YAML'
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: argocd
-  namespace: argocd
-spec:
-  ingressClassName: traefik
-  rules:
-    - host: argocd.localhost
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: argocd-server
-                port:
-                  number: 80
-YAML
+k apply -f "$P3_DIR/confs/argocd-ingress.yaml"
 
 step "Application"
 k apply -f "$P3_DIR/confs/application.yaml"

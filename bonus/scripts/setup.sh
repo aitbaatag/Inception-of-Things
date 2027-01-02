@@ -151,4 +151,4 @@ echo
 echo 'App URL:       http://localhost:8888/ (or http://app.localhost:8888/)'
 echo 'GitLab URL:    http://gitlab.localhost:8888/ (user: root)'
 echo 'Argo CD URL:   http://argocd.localhost:8888/ (user: admin)'
-echo "Password: $(k -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d)"
+echo "Password: $(kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d)"
